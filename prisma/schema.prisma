@@ -1,0 +1,70 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String?  @unique
+  name         String   @default("Player")
+  createdAt    DateTime @default(now())
+  streakCount  Int      @default(0)
+  lastActiveAt DateTime @default(now())
+  fpBalance    Int      @default(0)
+  coinBalance  Int      @default(0)
+  xpBalance    Int      @default(0)
+  level        Int      @default(1)
+
+  sessions     Session[]
+  buildings    Building[]
+  ledger       LedgerTransaction[]
+}
+
+model Session {
+  id              String   @id @default(cuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id])
+  type            String   @default("DW") // DW = Deep Work, QT = Quick Task
+  difficulty      String   @default("NORMAL") // EASY, NORMAL, HARD
+  plannedMinutes  Int
+  startAt         DateTime @default(now())
+  endAt           DateTime?
+  pausedSeconds   Int      @default(0)
+  status          String   @default("ACTIVE") // ACTIVE, PAUSED, COMPLETED, FAILED
+  fpAwarded       Int      @default(0)
+  coinsAwarded    Int      @default(0)
+  xpAwarded       Int      @default(0)
+
+  @@index([userId])
+}
+
+model Building {
+  id              String   @id @default(cuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id])
+  buildingType    String   // DESK, LIBRARY, WORKSHOP, STARTUP_OFFICE, RESEARCH_LAB, HQ_TOWER
+  level           Int      @default(1)
+  placedAt        DateTime @default(now())
+  lastCollectedAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model LedgerTransaction {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  type        String   // EARN_FP, SPEND_FP, EARN_COINS, SPEND_COINS, EARN_XP
+  amountFP    Int      @default(0)
+  amountCoins Int      @default(0)
+  amountXP    Int      @default(0)
+  refType     String?  // session, building, quest, boost
+  refId       String?
+  createdAt   DateTime @default(now())
+
+  @@index([userId])
+}
